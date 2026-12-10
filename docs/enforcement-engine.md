@@ -173,6 +173,7 @@ flowchart TD
   retrieve_cap --> does_cap_exist
   does_cap_exist -- No --> reject
   does_cap_exist@{shape: diamond, label: "Does the Capability Exist in SHM?"} -- Yes --> does_app_id_match
+  does_app_id_match -- No --> reject
   does_app_id_match@{shape: diamond, label: "Does the Capability's Application ID match the caller's?"} --> retrieve_epoch
   retrieve_epoch --> is_epoch_valid
   is_epoch_valid -- No --> reject
