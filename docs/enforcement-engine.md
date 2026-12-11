@@ -40,7 +40,7 @@ The mechanism of populating this mapping is TBD.
 
 ## Capability Requests
 
-Before an application can access a system resource, it must request a capability for that resource. A capability grants access to a particular resource (e.g. a sensor, a message bus) via a particular method (e.g. read, write, delete). The new capability is inserted into the [SHM](#shared-memory-shm) shared by the Enforcement Engine and Policy Engine.
+Before an application can access a system resource, it must request a capability for that resource. A capability grants access to a particular resource (e.g. a sensor, a message bus) via a particular operation (e.g. read, write, delete). The new capability is inserted into the [SHM](#shared-memory-shm) shared by the Enforcement Engine and Policy Engine.
 
 ### Capability Request
 
@@ -68,16 +68,17 @@ Each operation is identified by a number and has a parameter list. The parameter
 
 | Field | Type | Description |
 |-|-|-|
-| Operation ID | u32 | The operation being requested |
+| Resource ID | u64 | The resource |
+| Operation ID | u64 | The operation being requested |
 | Parameter List | list[[Value](#call-values-and-serialization)] | The arguments to the access |
 | Capability ID | u64 | The Capability for the system call |
-| Instance ID | u32 | Which Application is making the request |
+| Instance ID | u64 | Which Application is making the request |
 
-Some Operation ID numbers will be reserved for Capability management itself, allowed with a null Capability ID, so that the Enforcement Engine can provide this to the Application without a separate management interface.
+Some Resource/Operation ID numbers will be reserved for Capability management itself, allowed with a null Capability ID, so that the Enforcement Engine can provide this to the Application without a separate management interface.
 
 ### Call Values and Serialization
 
-A Value in the Parameter List can be either a 64-bit integer or a length-prefixed byte string. To support this and future Value types, these parameters are serialized (method TBD).
+A Value in the Parameter List can be either a 64-bit integer or a length-prefixed byte string. To support this and future Value types, these parameters are serialized across the access interface (method TBD).
 
 | Variant | Type | Description |
 |-|-|-|
@@ -97,7 +98,7 @@ Each Capability in the SHM describes a grant given to a running application.
 | Capability ID | u64 | Unique identifier for this granted capability |
 | Application ID | list[u8] | A character string uniquely identifying the application |
 | Resource ID | u64 | The resource this Capability applies to |
-| Method ID | u64 | The method on the resource |
+| Operation ID | u64 | The operation on the resource |
 | Epoch ID | u64 | The identifier of the epoch this Capability is granted under |
 | Epoch value | u64 | The current value of the Epoch identified by Epoch ID |
 | Caveats | list[[Caveat](#caveat)] | List of Caveats for this Capability |
@@ -171,7 +172,9 @@ flowchart TD
   start@{shape: circle, label: "Start"} --> retrieve_cap
   retrieve_cap --> does_cap_exist
   does_cap_exist -- No --> reject
-  does_cap_exist@{shape: diamond, label: "Does the Capability Exist in SHM?"} -- Yes --> retrieve_epoch
+  does_cap_exist@{shape: diamond, label: "Does the Capability Exist in SHM?"} -- Yes --> does_app_id_match
+  does_app_id_match -- No --> reject
+  does_app_id_match@{shape: diamond, label: "Does the Capability's Application ID, Resource ID, and Operation ID match the caller's?"} --> retrieve_epoch
   retrieve_epoch --> is_epoch_valid
   is_epoch_valid -- No --> reject
   is_epoch_valid@{shape: diamond, label: "Is Epoch ID valid?"} -- Yes --> is_epoch_value_expired
@@ -181,7 +184,7 @@ flowchart TD
   caveat_valid@{shape: diamond, label: "Are all caveats valid?"} -- Yes --> accept
 ```
 
-When the Enforcement Engine receives a resource access, it first looks up the capability ID in the SHM. If the capability ID is not present, the call is rejected. Once the capability is retrieved, it is evaluated. The epoch ID for the capability is looked up in SHM. If the epoch ID is not present, the call is rejected. If the epoch value in the caveat is not equal to the current epoch value, the call is rejected. Then all caveats are evaluated, and if any fail, the call is rejected.
+When the Enforcement Engine receives a resource access, it first looks up the capability ID in the SHM. If the capability ID is not present, the call is rejected. Once the capability is retrieved, it is evaluated. The capability's application ID, resource ID, and operation ID are checked against the caller's. If these do not match, the call is rejected. The epoch ID for the capability is looked up in SHM. If the epoch ID is not present, the call is rejected. If the epoch value in the caveat is not equal to the current epoch value, the call is rejected. Then all caveats are evaluated, and if any fail, the call is rejected.
 
 Caveats place additional constraints on the validity of a capability, as described in [Caveats](#caveats) above. Each Caveat is evaluated in turn, as described by its operation.
 
