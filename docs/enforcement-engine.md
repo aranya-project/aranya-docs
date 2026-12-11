@@ -174,7 +174,7 @@ flowchart TD
   does_cap_exist -- No --> reject
   does_cap_exist@{shape: diamond, label: "Does the Capability Exist in SHM?"} -- Yes --> does_app_id_match
   does_app_id_match -- No --> reject
-  does_app_id_match@{shape: diamond, label: "Does the Capability's Application ID match the caller's?"} --> retrieve_epoch
+  does_app_id_match@{shape: diamond, label: "Does the Capability's Application ID, Resource ID, and Operation ID match the caller's?"} --> retrieve_epoch
   retrieve_epoch --> is_epoch_valid
   is_epoch_valid -- No --> reject
   is_epoch_valid@{shape: diamond, label: "Is Epoch ID valid?"} -- Yes --> is_epoch_value_expired
@@ -184,7 +184,7 @@ flowchart TD
   caveat_valid@{shape: diamond, label: "Are all caveats valid?"} -- Yes --> accept
 ```
 
-When the Enforcement Engine receives a resource access, it first looks up the capability ID in the SHM. If the capability ID is not present, the call is rejected. Once the capability is retrieved, it is evaluated. The capability's application ID is checked against the caller's. If the application IDs do not match, the call is rejected. The epoch ID for the capability is looked up in SHM. If the epoch ID is not present, the call is rejected. If the epoch value in the caveat is not equal to the current epoch value, the call is rejected. Then all caveats are evaluated, and if any fail, the call is rejected.
+When the Enforcement Engine receives a resource access, it first looks up the capability ID in the SHM. If the capability ID is not present, the call is rejected. Once the capability is retrieved, it is evaluated. The capability's application ID, resource ID, and operation ID are checked against the caller's. If these do not match, the call is rejected. The epoch ID for the capability is looked up in SHM. If the epoch ID is not present, the call is rejected. If the epoch value in the caveat is not equal to the current epoch value, the call is rejected. Then all caveats are evaluated, and if any fail, the call is rejected.
 
 Caveats place additional constraints on the validity of a capability, as described in [Caveats](#caveats) above. Each Caveat is evaluated in turn, as described by its operation.
 
